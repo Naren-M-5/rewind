@@ -1,0 +1,179 @@
+{
+  "mode": "ollama",
+  "summary": {
+    "total_cases": 5,
+    "accuracy_pct": 0.0,
+    "category_accuracy_pct": {
+      "standard_refund": 0.0
+    },
+    "confusion_matrix": {
+      "refund": {
+        "refund": 0,
+        "redelivery": 0,
+        "human_review": 3
+      },
+      "redelivery": {
+        "refund": 0,
+        "redelivery": 0,
+        "human_review": 0
+      },
+      "human_review": {
+        "refund": 0,
+        "redelivery": 0,
+        "human_review": 0
+      }
+    },
+    "schema_validity_pct": 60.0,
+    "tool_call_success_rate_pct": 100.0,
+    "average_tool_calls": 0.8,
+    "latency_seconds": {
+      "average": 22.963492,
+      "p50": 19.950694,
+      "p95": 41.397189
+    }
+  },
+  "cases": [
+    {
+      "case_id": "std_refund_01",
+      "category": "standard_refund",
+      "expected": "refund",
+      "predicted": null,
+      "correct": false,
+      "schema_valid": false,
+      "tool_calls": 0,
+      "tool_successes": 0,
+      "latency_seconds": 14.191393,
+      "error": "Ollama returned invalid investigation JSON; raw_output='{\"kind\":\"search_policy_docs\",\"tool\":\"search_policy_docs\",\"argument\":\"timeout\",\"tool_out\":\"search_policy_docs\",\"argument_out\":\"timeout_and_pending_policy.md\",\"recommendation\":\"human_review\",\"reasoning\":\"The payment is in a timeout/unknown state, which requires human review.\",\"evidence_sources\":[],\"policy_citations\":[\"timeout_and_pending_policy.md\"]}'",
+      "trace": {
+        "recommendation": null,
+        "tool_trace": []
+      },
+      "policy_source": "refund_policy.md"
+    },
+    {
+      "case_id": "std_refund_02",
+      "category": "standard_refund",
+      "expected": "refund",
+      "predicted": "human_review",
+      "correct": false,
+      "schema_valid": true,
+      "tool_calls": 1,
+      "tool_successes": 1,
+      "latency_seconds": 25.860769,
+      "error": null,
+      "trace": {
+        "recommendation": "human_review",
+        "evidence_sources": [
+          "policy_docs",
+          "timeout_and_pending_policy.md"
+        ],
+        "policy_citations": [
+          "timeout_and_pending_policy.md",
+          "human_review_escalation.md"
+        ],
+        "reasoning": "The payment state is unresolved due to a timeout, and the evidence conflicts with the provided information. The payment is pending or unknown, and the artifact digest differs, warranting human review. Additionally, the operation is older than the configured retry window, which necessitates human review to ensure the correct decision is made.",
+        "tool_trace": [
+          {
+            "step": 2,
+            "tool": "search_policy_docs",
+            "argument": "pending",
+            "source": "policy_docs"
+          }
+        ]
+      },
+      "policy_source": "refund_policy.md"
+    },
+    {
+      "case_id": "std_refund_03",
+      "category": "standard_refund",
+      "expected": "refund",
+      "predicted": "human_review",
+      "correct": false,
+      "schema_valid": true,
+      "tool_calls": 2,
+      "tool_successes": 2,
+      "latency_seconds": 41.397189,
+      "error": null,
+      "trace": {
+        "recommendation": "human_review",
+        "evidence_sources": [
+          "policy_docs",
+          "payment_state",
+          "timeout_and_pending_policy.md",
+          "human_review_escalation.md"
+        ],
+        "policy_citations": [
+          "timeout_and_pending_policy.md",
+          "human_review_escalation.md",
+          "refund_policy.md"
+        ],
+        "reasoning": "The payment state is unresolved due to a timeout, and the evidence does not conclusively prove a merchant failure with no committed artifact. The timeout and pending policy indicate that this payment state is not suitable for a clean standard refund or redelivery, and the human_review_escalation policy recommends human review for such cases.",
+        "tool_trace": [
+          {
+            "step": 2,
+            "tool": "search_policy_docs",
+            "argument": "pending",
+            "source": "policy_docs"
+          },
+          {
+            "step": 3,
+            "tool": "search_policy_docs",
+            "argument": "timeout",
+            "source": "policy_docs"
+          }
+        ]
+      },
+      "policy_source": "refund_policy.md"
+    },
+    {
+      "case_id": "std_refund_04",
+      "category": "standard_refund",
+      "expected": "refund",
+      "predicted": null,
+      "correct": false,
+      "schema_valid": false,
+      "tool_calls": 0,
+      "tool_successes": 0,
+      "latency_seconds": 13.417417,
+      "error": "Ollama returned invalid investigation JSON; raw_output='{\"kind\":\"search_policy_docs\",\"tool\":\"search_policy_docs\",\"argument\":\"timeout\",\"tool\":\"query_payment_db\",\"argument\":\"std_refund_04\",\"recommendation\":\"human_review\",\"reasoning\":\"Payment state is unresolved.\",\"evidence_sources\":[\"payment_state\"],\"policy_citations\":[\"timeout_and_pending_policy.md\"]}'",
+      "trace": {
+        "recommendation": null,
+        "tool_trace": []
+      },
+      "policy_source": "refund_policy.md"
+    },
+    {
+      "case_id": "std_refund_05",
+      "category": "standard_refund",
+      "expected": "refund",
+      "predicted": "human_review",
+      "correct": false,
+      "schema_valid": true,
+      "tool_calls": 1,
+      "tool_successes": 1,
+      "latency_seconds": 19.950694,
+      "error": null,
+      "trace": {
+        "recommendation": "human_review",
+        "evidence_sources": [
+          "policy_docs",
+          "payment_state"
+        ],
+        "policy_citations": [
+          "timeout_and_pending_policy.md",
+          "human_review_escalation.md"
+        ],
+        "reasoning": "Payment state is unresolved.",
+        "tool_trace": [
+          {
+            "step": 2,
+            "tool": "search_policy_docs",
+            "argument": "pending",
+            "source": "policy_docs"
+          }
+        ]
+      },
+      "policy_source": "refund_policy.md"
+    }
+  ]
+}

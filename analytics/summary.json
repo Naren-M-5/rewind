@@ -1,0 +1,21 @@
+{
+  "case_outcomes": [
+    {
+      "failure_cases": null,
+      "failure_rate_pct": null,
+      "human_review": null,
+      "redelivery": null,
+      "refund": null,
+      "total_cases": 0
+    }
+  ],
+  "operation_retry_detection": [],
+  "payment_execution_delivery_mismatches": [],
+  "resolution_times": [
+    {
+      "average_resolution_hours": null,
+      "max_resolution_hours": null,
+      "resolved_cases": 0
+    }
+  ]
+}
