@@ -15,7 +15,7 @@
 
 > **Evidence before action.** A timeout is not proof that a payment failed. REWIND reconstructs the outcome and blocks unsafe retries before they create a duplicate charge.
 
-**[Quick start](#quick-start) · [Architecture](#architecture) · [Recovery scenarios](#recovery-scenarios) · [PayPal Sandbox](#connect-paypal-sandbox) · [AI investigation](#ai-investigation) · [Verification](#evidence-and-verification)**
+**[Quick start](#quick-start) · [Architecture](#architecture) · [Recovery scenarios](#recovery-scenarios) · [PayPal Sandbox](#connect-paypal-sandbox) · [AI investigation](#ai-investigation) · [Analytics and evaluation](#analytics-and-evaluation) · [ML experiment](#isolated-ml-experiment) · [Verification](#evidence-and-verification)**
 
 ## Why REWIND
 
@@ -54,11 +54,15 @@ This repository contains a runnable, evidence-backed prototype.
 | Hosted AI (OpenAI Responses / compatible Chat Completions) and Ollama | Implemented; unchanged six-case suite passed 6/6 with live local Ollama inference |
 | Socket fault proxy, buyer receipt verification, redacted judge replay | Implemented and tested locally |
 | AI recommendation overridden by deterministic policy | Tested with a visibly labeled recorded fixture |
+| Local policy RAG and multi-step investigation tools | Implemented with read-only SQLite queries and strict JSON validation |
+| 50-case investigation evaluation harness | Mock CI mode and live Ollama mode with traces, metrics, and failure analysis |
+| SQLite analytics reports | Named SQL query blocks, formatted tables, and JSON export |
+| Isolated DistilBERT benchmark | Optional ML-only dependencies; TF-IDF baseline comparison |
 | GitHub Actions | Passing on Python 3.11 and 3.12 |
 
 Payment mode defaults to the emulator. **AI defaults to a live provider**, requiring your model name and API key; missing configuration is reported as unavailable, never silently replaced by a fixture. The explicit `--rehearsal` command below selects emulator payments and recorded AI. It still runs a separate merchant and buyer inbox over real HTTP.
 
-**v0.2 verification: 57 tests pass.** The unchanged six-case evaluator passed **6/6** with Ollama 0.40.10 and `qwen3:8b`. All three core scenarios passed with real PayPal Sandbox orders, captures, and—in the terminal-failure scenario—a provider-confirmed refund. Redacted verification reports are committed under `docs/sandbox-evidence/`. GitHub Actions passes on Python 3.11 and 3.12. Real webhook delivery and hosted deployment are not claimed as complete.
+**Current verification: 68 tests pass.** The six-case evaluator and the 50-case investigation harness are available for local model checks. All three core scenarios passed with real PayPal Sandbox orders, captures, and—in the terminal-failure scenario—a provider-confirmed refund. Redacted verification reports are committed under `docs/sandbox-evidence/`. GitHub Actions passes on Python 3.11 and 3.12. Real webhook delivery and hosted deployment are not claimed as complete.
 
 ## Quick start
 
@@ -173,6 +177,38 @@ python -m rewind.evaluate_ai --output local-runs/ai-eval.json
 ```
 
 This checks recovered payment, delivery gap, true failure, conflicting merchant state, prompt injection, and pending payment. It records diagnosis, expected classification, latency, and pass count. The unchanged suite passed **6/6** with Ollama 0.40.10 and `qwen3:8b`; the report is preserved at `docs/ai-evidence/ai-eval-qwen3-6-of-6.json`. Fixture mode deliberately proposes a refund for a completed artifact so the policy override can be rehearsed; the UI labels recorded fixture findings explicitly.
+
+## Analytics and evaluation
+
+REWIND includes a local policy index and a read-only investigation tool layer. Policy documents live under [`policies/`](policies/); retrieval uses `sentence-transformers` when explicitly available and otherwise falls back to local TF-IDF. The investigator can query payment records, retrieve policy evidence, and use Ollama iteratively, but it cannot call refund or delivery mutations. Existing operation records, stable request IDs, and deterministic engine policy remain the only financial-action authority.
+
+Run the SQLite analytics report against the application database:
+
+```bash
+python -m analytics.run_analytics --db rewind.db
+```
+
+This runs the named queries in [`analytics/queries.sql`](analytics/queries.sql), covering outcomes and failure rates, retry/duplicate detection, payment-execution-delivery mismatches, and resolution time. It prints tables and writes `analytics/summary.json`.
+
+The 50-case investigator harness is under [`evals/`](evals/). It covers standard recovery, partial delivery/refunds, duplicate webhooks, timeouts, conflicts, ambiguity, and prompt-injection text:
+
+```bash
+python -m evals.run_eval --mode mock
+python -m evals.run_eval --mode ollama --model qwen2.5:7b --limit 5
+```
+
+The harness records accuracy, per-category accuracy, a confusion matrix, schema validity, tool-call success, latency, and per-case traces in `evals/results.json`. Its markdown report is `evals/EVAL_REPORT.md`. Start Ollama separately and use a locally installed model; a model being installed is not evidence of useful classification quality.
+
+## Isolated ML experiment
+
+[`ml_experiment/`](ml_experiment/) is separate from the REWIND runtime dependencies. It fine-tunes `distilbert-base-uncased` on the synthetic recovery cases and compares it with a TF-IDF + Logistic Regression baseline. Install its optional dependencies only when running the experiment:
+
+```bash
+python -m pip install -r ml_experiment/requirements-ml.txt
+python ml_experiment/train_classifier.py --epochs 2
+```
+
+The script auto-selects CUDA, Apple MPS, or CPU and writes `ml_experiment/results_comparison.md`. See [`ml_experiment/README.md`](ml_experiment/README.md) for Google Colab instructions and the benchmark limitations.
 
 ## Verify real sandbox runs
 
